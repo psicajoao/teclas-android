@@ -391,13 +391,30 @@ function ZoneEditor({ layers, split, onChange, onClose }: { layers: Layer[]; spl
 const isTouchDevice = /iPad|iPhone|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 const canUploadSf2 = !isNativeApp && (!isTouchDevice || import.meta.env.VITE_UPLOAD === '1')
 
-function Picker({ onPick, onClose, padMode }: { onPick: (id: string | null) => void; onClose: () => void; padMode: boolean }) {
+// Lembra a aba (ex.: Worship) de onde o último timbre foi escolhido, para o seletor reabrir no mesmo lugar.
+let lastPickGroup: string | null = null
+try { lastPickGroup = localStorage.getItem('pk-picker-grp') } catch { /* sem armazenamento */ }
+function Picker({ onPick: onPickRaw, onClose, padMode, current }: { onPick: (id: string | null) => void; onClose: () => void; padMode: boolean; current: string | null }) {
   const ver = useValue(customVersion)
   const hasCustom = ver > 0 && TIMBRES.some((t) => t.group === CUSTOM_GROUP)
   const hasPack = ver >= 0 && TIMBRES.some((t) => t.group === PACK_GROUP)
   const ordered = [PACK_GROUP, ...GROUPS.filter((g) => g !== PACK_GROUP)] // Worship vem primeiro, como atalho
   const groups = [...(hasCustom || isNativeApp || canUploadSf2 ? [CUSTOM_GROUP] : []), ...(padMode ? ordered.filter((g) => g !== 'Bateria') : ordered).filter((g) => g !== PACK_GROUP || hasPack)]
-  const [group, setGroup] = useState<string>(hasCustom ? CUSTOM_GROUP : 'Favoritos')
+  // Abre na aba de onde o timbre atual foi escolhido; se não houver, no setor do timbre atual; senão no padrão.
+  const [group, setGroup] = useState<string>(() => {
+    const t = byId(current)
+    if (t && lastPickGroup && groups.includes(lastPickGroup) && (t.group === lastPickGroup || t.fam === lastPickGroup)) return lastPickGroup
+    const g = t ? (t.fam ?? t.group) : null
+    if (g && groups.includes(g)) return g
+    return hasCustom ? CUSTOM_GROUP : 'Favoritos'
+  })
+  const onPick = (id: string | null) => {
+    if (id) {
+      lastPickGroup = group
+      try { localStorage.setItem('pk-picker-grp', group) } catch { /* sem armazenamento */ }
+    }
+    onPickRaw(id)
+  }
   const [q, setQ] = useState('')
   const [bank, setBank] = useState<number | null>(null)
   const [edit, setEdit] = useState(false)
@@ -2023,7 +2040,7 @@ export default function App() {
         />
       )}
       {tracksOpen && <TracksSheet tracks={trackList} playing={looper.playing} recording={looper.state !== 'idle'} onClose={() => setTracksOpen(false)} onEdit={editTrack} onDelete={delTrack} onRec={recClick} onPlay={loopPlay} />}
-      {pickerFor !== null && <Picker padMode={pickerFor === 'pad'} onPick={pickTimbre} onClose={() => setPickerFor(null)} />}
+      {pickerFor !== null && <Picker padMode={pickerFor === 'pad'} current={pickerFor === 'pad' ? cfg.timbre : (section.layers[pickerFor]?.timbre ?? null)} onPick={pickTimbre} onClose={() => setPickerFor(null)} />}
     </div>
   )
 }
