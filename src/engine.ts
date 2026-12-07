@@ -416,9 +416,12 @@ export class Engine {
       return
     }
     if (this.chanSyn[channel]) return this.synCc(controller, value, channel)
+    if (controller !== 0 && controller !== 32 && controller !== 120 && controller !== 121 && controller !== 123) (this.ccMem[channel] ??= new Map()).set(controller, value)
     // @ts-expect-error o tipo MIDIController é um enum numérico da biblioteca
     this.synth?.controllerChange(channel, controller, value)
   }
+  /** Último valor enviado de cada controle por canal: reaplicado quando um banco chega depois do timbre (release, volume, filtro…). */
+  private ccMem: Map<number, number>[] = Array.from({ length: 16 }, () => new Map())
   /** Controles MIDI que um sintetizador entende (volume, expressão, filtro, sustain). */
   private synCc(controller: number, value: number, channel: number) {
     const st = this.chanSt[channel]
@@ -485,6 +488,11 @@ export class Engine {
           this.cc(0, bank, channel)
           this.cc(32, lsb, channel)
           this.synth.programChange(channel, program)
+          // o banco novo pode zerar os controles do canal: reenvia release, volume, filtro etc. como estavam
+          for (const [c, v] of this.ccMem[channel]) {
+            // @ts-expect-error o tipo MIDIController é um enum numérico da biblioteca
+            this.synth.controllerChange(channel, c, v)
+          }
         }
       }).catch(() => {})
     }
@@ -543,7 +551,8 @@ export class Engine {
         let data: ArrayBuffer
         if (pm.url) {
           // Timbre online: depois de baixado uma vez, fica guardado no aparelho e toca sem internet.
-          const cache = 'caches' in self ? await caches.open('pk-sons-v1').catch(() => null) : null
+          const cache = 'caches' in self ? await caches.open('pk-sons-v2').catch(() => null) : null
+          if ('caches' in self) void caches.delete('pk-sons-v1').catch(() => {})
           let r = cache ? await cache.match(pm.url) : undefined
           if (!r) {
             const net = await fetch(pm.url)
