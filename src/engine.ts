@@ -540,9 +540,23 @@ export class Engine {
       }
       customStatus.set(`Carregando ${pm.name} (${pm.mb} MB)…`)
       try {
-        const r = await fetch(`${import.meta.env.BASE_URL}sounds/premium/${pm.file}`)
-        if (!r.ok) throw new Error('arquivo não encontrado (' + r.status + ')')
-        const data = await r.arrayBuffer()
+        let data: ArrayBuffer
+        if (pm.url) {
+          // Timbre online: depois de baixado uma vez, fica guardado no aparelho e toca sem internet.
+          const cache = 'caches' in self ? await caches.open('pk-sons-v1').catch(() => null) : null
+          let r = cache ? await cache.match(pm.url) : undefined
+          if (!r) {
+            const net = await fetch(pm.url)
+            if (!net.ok) throw new Error('arquivo não encontrado (' + net.status + ')')
+            if (cache) await cache.put(pm.url, net.clone()).catch(() => {})
+            r = net
+          }
+          data = await r.arrayBuffer()
+        } else {
+          const r = await fetch(`${import.meta.env.BASE_URL}sounds/premium/${pm.file}`)
+          if (!r.ok) throw new Error('arquivo não encontrado (' + r.status + ')')
+          data = await r.arrayBuffer()
+        }
         const before = synth.presetList.length
         await synth.soundBankManager.addSoundBank(data, pm.id, pm.offset)
         for (let i = 0; i < 25 && synth.presetList.length === before; i++) await new Promise((x) => setTimeout(x, 60))

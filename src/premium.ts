@@ -1,7 +1,7 @@
 // Biblioteca pessoal do iPad do João: SoundFonts embutidos no app (só na versão VITE_PERSONAL; os arquivos não vão para o repositório
 // nem para o site). Cada arquivo tem um timbre só e é carregado quando o timbre é escolhido.
 export const PREMIUM_GROUP = 'Meus sons'
-export type PremiumItem = { id: string; name: string; file: string; offset: number; mb: number; program: number; note?: string; fam?: string; native?: boolean }
+export type PremiumItem = { id: string; name: string; file: string; offset: number; mb: number; program: number; note?: string; fam?: string; native?: boolean; url?: string }
 // offset = banco MIDI (CC0) reservado para cada arquivo; fica fora dos múltiplos de 8 usados pelos bancos do usuário.
 export const PREMIUM: PremiumItem[] = [
   { id: 'pm.cathedral', name: 'Cathedral XP80', file: 'pm-cathedral.sf2', offset: 1, mb: 4, program: 0 },
@@ -16,4 +16,18 @@ export const PREMIUM: PremiumItem[] = [
   { id: 'pm.nordvelvet', name: 'Nord Velvet (pesado)', file: 'pm-nordvelvet.sf2', offset: 11, mb: 381, program: 0, note: 'experimental', native: true },
 ]
 export const premiumEnabled = import.meta.env.VITE_PERSONAL === '1'
-export const premiumByOffset = (bank: number) => (premiumEnabled ? PREMIUM.find((p) => p.offset === bank) : undefined)
+/** Timbres do Palco Keys em SF3 (compacto): ficam no site e só são carregados quando o cliente escolhe o timbre; depois de carregados uma vez, tocam sem internet. */
+export const SONS_BASE = import.meta.env.BASE_URL + 'sounds/palco/'
+const son = (id: string, name: string, file: string, offset: number, mb: number, fam: string, program = 0): PremiumItem => ({ id: 'pk.s-' + id, name, file, offset, mb, program, fam, url: SONS_BASE + file })
+export const PALCO_SONS: PremiumItem[] = [
+  son('pad-sino', 'Pad Sino Palco', 'pad-sino.sf3', 101, 3, 'Pads', 6),
+  son('pad-worship', 'Pad Worship Palco', 'pad-worship.sf3', 102, 2, 'Pads'),
+  son('lead-palco', 'Lead 2 Palco', 'lead-palco.sf3', 103, 1, 'Leads'),
+  son('synth-bells', 'Synth Bells Palco', 'synth-bells.sf3', 105, 3, 'Percussão Melódica'),
+  son('trance', 'Trance Palco', 'trance-palco.sf3', 106, 18, 'Efeitos Sintéticos'),
+  son('ep2', 'EP2 Palco', 'ep2-palco.sf3', 107, 9, 'Pianos'),
+  son('piano-ep', 'Piano EP Palco', 'piano-ep-palco.sf3', 109, 6, 'Pianos'),
+  son('ep-pad', 'Ep Pad Palco', 'ep-pad-palco.sf3', 110, 18, 'Pianos'),
+  ...Array.from({ length: 17 }, (_, i) => son('wpad' + (i + 1), `Worship Pad Palco ${String(i + 1).padStart(2, '0')}`, 'worship-pads.sf3', 111, 7, 'Pads', i)),
+]
+export const premiumByOffset = (bank: number) => (premiumEnabled ? PREMIUM.find((p) => p.offset === bank) : undefined) ?? PALCO_SONS.find((p) => p.offset === bank)

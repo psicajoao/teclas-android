@@ -2,6 +2,8 @@ Palco Keys - créditos e licenças dos sons que vêm junto com o app
 
 GeneralUser GS - (c) 1997-2025 S. Christian Collins. Licença v2.0 (do próprio autor): o banco pode ser usado sem restrição para criação musical, particular ou comercial, e pode ser usado em projetos de software e modificado ou reempacotado. O autor informa que nenhuma amostra veio de pacotes comerciais de SoundFonts ou CDs de amostras. Fonte: https://www.schristiancollins.com
 
+Timbres Palco Keys (pasta sounds/palco) - criados e editados por J. Camargo Junior, www.palcokeys.com.br. Distribuídos em formato SF3 comprimido.
+
 MuseScore_General (Lite) - S. Christian Collins. Licença MIT (partes domínio público ou CC0): amostras MuseScore Drumline (CC0), piano Splendid Grand (domínio público), VCSL e VSCO (CC0, Sam Gossner e outros). Fonte: https://musescore.org
 
 Licença MIT: é permitido usar, copiar, modificar e distribuir, desde que o aviso de copyright seja mantido. O software é fornecido "como está", sem garantia.
