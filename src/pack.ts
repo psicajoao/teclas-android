@@ -48,6 +48,8 @@ export const PACK_BUILTIN: PackTimbre[] = [
   // Pianos de peso (estilo Nord): graves e médios-graves bem cheios, agudos sem lata, compressor firme para as notas ficarem largas.
   { id: 'pk.piano-full-palco', name: 'Piano Full Palco', program: 0, snd: { eq: { on: true, bands: [6, 7, 4, 1, -2, -4, -5, -6] }, comp: { on: true, ratio: 5, threshold: -28, attack: 18, release: 320, mix: 100, outGain: 5 }, space: { rev: 0.3, dly: 0, shim: 0 }, set: PAD({ voices: 48 }) } },
   { id: 'pk.piano-forte-palco', name: 'Palco Piano Forte', program: 1, snd: { eq: { on: true, bands: [5, 5, 3, 1, 0, -1, -3, -4] }, comp: { on: true, ratio: 4, threshold: -24, attack: 8, release: 260, mix: 100, outGain: 4 }, space: { rev: 0.2, dly: 0, shim: 0 }, set: PAD({ voices: 48 }) } },
+  // Piano digital de palco: claro e direto, graves enxutos, médios definidos, quase sem sala e compressão leve (caráter dos pianos digitais compactos).
+  { id: 'pk.piano-digital-palco', name: 'Piano Digital Palco', program: 0, snd: { eq: { on: true, bands: [-2, 0, -1, 1, 3, 2, 0, -2] }, comp: { on: true, ratio: 2.5, threshold: -20, attack: 10, release: 180, mix: 100, outGain: 3 }, space: { rev: 0.08, dly: 0, shim: 0 }, set: PAD({ voices: 32 }) } },
   // Camada de apoio: o mesmo piano uma oitava abaixo, só com graves. Use numa 2ª camada com volume baixo (25–40) para dar peso.
   { id: 'pk.piano-base-grave', name: 'Piano Base Grave', program: 0, snd: { eq: { on: true, bands: [3, 3, 0, -4, -9, -14, -18, -18] }, comp: { on: true, ratio: 3, threshold: -22, attack: 15, release: 250, mix: 100, outGain: 2 }, set: PAD({ voices: 32, transpose: -12 }) } },
   // Pianos com espaço (reverb profundo e eco no andamento)
