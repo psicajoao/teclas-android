@@ -141,6 +141,15 @@ export function Drawer({ onClose, onLearn, onSettings, onManual }: { onClose: ()
             Manual<small>Como usar o Palco Keys</small>
           </span>
         </button>
+        <button className="drawer-item" onClick={() => window.open(import.meta.env.BASE_URL + 'sounds/library/LICENCAS.txt', '_blank', 'noopener')}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 11v5M12 8h.01" />
+          </svg>
+          <span>
+            Créditos e licenças<small>Origem dos sons que vêm no app</small>
+          </span>
+        </button>
       </nav>
     </div>
   )
