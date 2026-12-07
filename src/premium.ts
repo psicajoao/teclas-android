@@ -28,7 +28,7 @@ export const PALCO_SONS: PremiumItem[] = [
   son('ep2', 'EP2 Palco', 'ep2-palco.sf3', 107, 9, 'Pianos'),
   son('piano-ep', 'Piano EP Palco', 'piano-ep-palco.sf3', 109, 6, 'Pianos'),
   son('ep-pad', 'Ep Pad Palco', 'ep-pad-palco.sf3', 110, 18, 'Pianos'),
-  // O arquivo tem 17 programas, mas só 7 sons diferentes (o resto repete as mesmas gravações): entram só os 7.
-  ...[0, 1, 2, 3, 4, 5, 10].map((prog, i) => son('wpad' + (i + 1), `Worship Pad Palco ${String(i + 1).padStart(2, '0')}`, 'worship-pads.sf3', 111, 7, 'Pads', prog)),
+  // Pads do arquivo worship-pads.sf3 (só os 3 que são do autor; ids mantidos para não quebrar músicas salvas)
+  ...[1, 2, 3].map((prog, i) => son('wpad' + (i + 2), `Worship Pad Palco ${String(i + 1).padStart(2, '0')}`, 'worship-pads.sf3', 111, 4, 'Pads', prog)),
 ]
 export const premiumByOffset = (bank: number) => (premiumEnabled ? PREMIUM.find((p) => p.offset === bank) : undefined) ?? PALCO_SONS.find((p) => p.offset === bank)
