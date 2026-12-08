@@ -70,16 +70,17 @@ const Step = ({ v, lo, hi, onChange, fmt, label }: { v: number; lo: number; hi: 
   </div>
 )
 
-type Tab = 'comp' | 'eq' | 'set'
+type Tab = 'comp' | 'eq' | 'space' | 'set'
 
 export function SoundSheet({ layer, chIndex, color, name, onSnd, onClose, onRemove }: { layer: { snd?: SndPatch }; chIndex: number; color: string; name: string; onSnd: (c: SndCfg) => void; onClose: () => void; onRemove: () => void }) {
   const cfg = sndOf(layer)
   const orig = useRef<SndCfg>(clone(cfg))
   const [tab, setTab] = useState<Tab>('comp')
   const [presets, setPresets] = useState(false)
-  const put = (patch: SndPatch) => onSnd(sndOf({ snd: { comp: { ...cfg.comp, ...patch.comp }, eq: { ...cfg.eq, ...patch.eq }, set: { ...cfg.set, ...patch.set } } }))
+  const put = (patch: SndPatch) => onSnd(sndOf({ snd: { comp: { ...cfg.comp, ...patch.comp }, eq: { ...cfg.eq, ...patch.eq }, set: { ...cfg.set, ...patch.set }, space: { ...cfg.space, ...patch.space } } }))
   const k = cfg.comp
   const on = tab === 'comp' ? k.on : tab === 'eq' ? cfg.eq.on : true
+  const sp = cfg.space
   const c = (p: Partial<typeof k>) => put({ comp: { ...p, on: true } })
   const discard = () => {
     onSnd(orig.current)
@@ -87,7 +88,7 @@ export function SoundSheet({ layer, chIndex, color, name, onSnd, onClose, onRemo
   }
   const reset = () => {
     const d = defaultSnd()
-    put(tab === 'comp' ? { comp: d.comp } : tab === 'eq' ? { eq: d.eq } : { set: d.set })
+    put(tab === 'comp' ? { comp: d.comp } : tab === 'eq' ? { eq: d.eq } : tab === 'space' ? { space: d.space } : { set: d.set })
   }
   return (
     <div className="overlay center" onClick={discard}>
@@ -95,7 +96,7 @@ export function SoundSheet({ layer, chIndex, color, name, onSnd, onClose, onRemo
         <header className="fxs-head">
           <button className="ghost danger" onClick={() => { onRemove(); onClose() }}>Remover som</button>
           <h3><i className="fxs-dot" /> Canal {chIndex + 1} · {name}</h3>
-          {tab !== 'set' && (
+          {(tab === 'comp' || tab === 'eq') && (
             <button className={'fxs-pow' + (on ? ' on' : '')} aria-pressed={on} onClick={() => put(tab === 'comp' ? { comp: { on: !k.on } } : { eq: { on: !cfg.eq.on } })}>
               <span>{on ? 'Efeito ligado' : 'Efeito desligado'}</span>
               <i />
@@ -108,6 +109,9 @@ export function SoundSheet({ layer, chIndex, color, name, onSnd, onClose, onRemo
           </button>
           <button role="tab" aria-selected={tab === 'eq'} className={tab === 'eq' ? 'on' : ''} onClick={() => setTab('eq')}>
             <small>FX B</small>Equalizador{cfg.eq.on && <i className="dot" />}
+          </button>
+          <button role="tab" aria-selected={tab === 'space'} className={tab === 'space' ? 'on' : ''} onClick={() => setTab('space')}>
+            <small>FX C</small>Espaço{(sp.rev > 0 || sp.dly > 0 || sp.shim > 0) && <i className="dot" />}
           </button>
           <button role="tab" aria-selected={tab === 'set'} className={tab === 'set' ? 'on' : ''} onClick={() => setTab('set')}>
             <small>Som</small>Ajustes
@@ -147,6 +151,24 @@ export function SoundSheet({ layer, chIndex, color, name, onSnd, onClose, onRemo
               <EqBand key={i} label={EQ_LABELS[i]} value={g} disabled={!cfg.eq.on} onChange={(v) => { const bands = [...cfg.eq.bands]; bands[i] = v; put({ eq: { on: true, bands } }) }} />
             ))}
             <p className="fxs-hint eqhint">Arraste cada faixa para cima (reforça) ou para baixo (corta). Toque duas vezes para zerar.</p>
+          </div>
+        )}
+
+        {tab === 'space' && (
+          <div className="sndbody cols">
+            <section className="sndgrp">
+              <h4>Sala</h4>
+              <RK label="Reverb" v={Math.round(sp.rev * 100)} lo={0} hi={100} def={0} fmt={(x) => `${Math.round(x)}%`} onChange={(x) => put({ space: { ...sp, rev: Math.round(x) / 100 } })} />
+            </section>
+            <section className="sndgrp">
+              <h4>Eco</h4>
+              <RK label="Eco (delay)" v={Math.round(sp.dly * 100)} lo={0} hi={100} def={0} fmt={(x) => `${Math.round(x)}%`} onChange={(x) => put({ space: { ...sp, dly: Math.round(x) / 100 } })} />
+            </section>
+            <section className="sndgrp">
+              <h4>Brilho</h4>
+              <RK label="Shimmer" v={Math.round(sp.shim * 100)} lo={0} hi={100} def={0} fmt={(x) => `${Math.round(x)}%`} onChange={(x) => put({ space: { ...sp, shim: Math.round(x) / 100 } })} />
+            </section>
+            <p className="fxs-hint">Leve o Eco a 0% para tirar o eco deste som. "Zerar esta aba" tira tudo, e "Descartar alterações" volta ao que o timbre trazia.</p>
           </div>
         )}
 
