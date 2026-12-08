@@ -18,6 +18,7 @@ import type { FxSlot } from './fx'
 import { audioOn } from './engine'
 import { TIMBRES, GROUPS, CUSTOM_GROUP, customVersion } from './timbres'
 import { createValue } from './signal'
+import { mySounds, addMySound, renameMySound, removeMySound, mySoundOf, MINE_GROUP } from './meussons'
 import { PACK_GROUP } from './pack'
 import { synTempo } from './synth'
 import { Drawer, SettingsPanel, LearnPanel } from './panels'
@@ -406,10 +407,15 @@ const toggleFav = (id: string) => {
 function Picker({ onPick: onPickRaw, onClose, padMode, current }: { onPick: (id: string | null) => void; onClose: () => void; padMode: boolean; current: string | null }) {
   const ver = useValue(customVersion)
   const favs = useValue(favsValue)
+  const mine = useValue(mySounds)
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const [newName, setNewName] = useState('')
   const hasCustom = ver > 0 && TIMBRES.some((t) => t.group === CUSTOM_GROUP)
   const hasPack = ver >= 0 && TIMBRES.some((t) => t.group === PACK_GROUP)
   const ordered = [PACK_GROUP, ...GROUPS.filter((g) => g !== PACK_GROUP)] // Worship vem primeiro, como atalho
-  const groups = [...(hasCustom || isNativeApp || canUploadSf2 ? [CUSTOM_GROUP] : []), ...(padMode ? ordered.filter((g) => g !== 'Bateria') : ordered).filter((g) => g !== PACK_GROUP || hasPack)]
+  const groups0 = [...(hasCustom || isNativeApp || canUploadSf2 ? [CUSTOM_GROUP] : []), ...(padMode ? ordered.filter((g) => g !== 'Bateria') : ordered).filter((g) => g !== PACK_GROUP || hasPack)]
+  const fi = groups0.indexOf('Favoritos')
+  const groups = padMode ? groups0 : [...groups0.slice(0, fi + 1), MINE_GROUP, ...groups0.slice(fi + 1)]
   // Abre na aba de onde o timbre atual foi escolhido; se não houver, no setor do timbre atual; senão no padrão.
   const [group, setGroup] = useState<string>(() => {
     const t = byId(current)
@@ -650,7 +656,25 @@ function Picker({ onPick: onPickRaw, onClose, padMode, current }: { onPick: (id:
           </div>
         )}
         <div className="cards">
-          {!showFolders && shown.map((t) => (
+          {group === MINE_GROUP && mine.map((m) => (
+            <div key={m.id} className="cardwrap">
+              {renaming === m.id ? (
+                <input className="pick-search" autoFocus value={newName} maxLength={40} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { renameMySound(m.id, newName); setRenaming(null) } else if (e.key === 'Escape') setRenaming(null) }} onBlur={() => { renameMySound(m.id, newName); setRenaming(null) }} />
+              ) : (
+                <button className="card" disabled={busy} onClick={() => onPick('my:' + m.id)}>
+                  <small>{byId(m.timbre)?.name ?? 'timbre ausente'}</small>
+                  {m.name}
+                </button>
+              )}
+              {renaming !== m.id && (
+                <span className="minebtns">
+                  <button aria-label={`Renomear ${m.name}`} title="Renomear" onClick={() => { setRenaming(m.id); setNewName(m.name) }}>✎</button>
+                  <button aria-label={`Apagar ${m.name}`} title="Apagar" onClick={() => { if (window.confirm(`Apagar "${m.name}"?`)) removeMySound(m.id) }}>✕</button>
+                </span>
+              )}
+            </div>
+          ))}
+          {!showFolders && group !== MINE_GROUP && shown.map((t) => (
             <div key={t.id} className="cardwrap">
               <button className={'card' + (isCustom && edit ? ' edit' : '')} disabled={busy} onClick={() => (isCustom && edit ? void (isNativeApp ? removeNative(t) : removeSound(t)) : onPick(t.id))}>
                 <small>{t.drum ? 'Kit' : t.syn ? 'Sint.' : t.group === CUSTOM_GROUP ? (t.src ?? '') : t.origin ? '' : t.program + 1}</small>
@@ -663,7 +687,10 @@ function Picker({ onPick: onPickRaw, onClose, padMode, current }: { onPick: (id:
               )}
             </div>
           ))}
-          {!showFolders && shown.length === 0 && (
+          {group === MINE_GROUP && mine.length === 0 && (
+            <p style={{ opacity: 0.6 }}>Nenhum som seu ainda. Escolha um timbre, ajuste do seu jeito e, na página de som da camada, toque em "Salvar como…" para guardar aqui com o nome que quiser.</p>
+          )}
+          {!showFolders && group !== MINE_GROUP && shown.length === 0 && (
             <p style={{ opacity: 0.6 }}>{isCustom ? 'Nenhum som seu ainda. Toque em ＋ Adicionar e escolha um .sf2.' : group === 'Favoritos' ? 'Nenhum favorito ainda. Em qualquer seção, toque na estrela ☆ de um timbre para guardá-lo aqui. Toque de novo na ★ para tirar.' : 'Nenhum som encontrado.'}</p>
           )}
         </div>
@@ -1388,6 +1415,12 @@ export default function App() {
 
   const pickTimbre = (id: string | null) => {
     if (pickerFor === null) return
+    if (id && id.startsWith('my:') && pickerFor !== 'pad') {
+      const m = mySoundOf(id.slice(3))
+      if (m) editLayer(pickerFor, { timbre: m.timbre, off: false, snd: m.snd, fx: m.fx, ...(m.vol != null ? { vol: m.vol } : {}) })
+      setPickerFor(null)
+      return
+    }
     if (pickerFor === 'pad') {
       if (id) {
         setCfg({ ...cfg, timbre: id })
@@ -1448,6 +1481,7 @@ export default function App() {
           color={LCOLORS[sndEdit]}
           name={byId(section.layers[sndEdit].timbre)?.name ?? 'Sem som'}
           onSnd={(snd) => editLayer(sndEdit, { snd })}
+          onSaveMine={(name) => { const l = section.layers[sndEdit]; if (l?.timbre) addMySound(name, { timbre: l.timbre, snd: l.snd, fx: l.fx, vol: l.vol }) }}
           onRemove={() => editLayer(sndEdit, { timbre: null })}
           onClose={() => setSndEdit(null)}
         />

@@ -1390,3 +1390,10 @@ h1 span { color: var(--cyan); text-shadow: 0 0 16px #00e5ff77; }
 .favbtn { position: absolute; top: 4px; right: 6px; width: 30px; height: 30px; display: grid; place-items: center; background: transparent; border: 0; color: var(--muted); font-size: 1.15rem; line-height: 1; border-radius: 8px; opacity: .75; }
 .favbtn:hover { opacity: 1; color: var(--ink); }
 .favbtn.on { color: #ffcf4a; opacity: 1; }
+
+.minebtns { position: absolute; top: 4px; right: 6px; display: flex; gap: 2px; }
+.minebtns button { width: 28px; height: 28px; background: transparent; border: 0; color: var(--muted); border-radius: 8px; font-size: 1rem; line-height: 1; opacity: .8; }
+.minebtns button:hover { opacity: 1; color: var(--ink); }
+.savemine { display: inline-flex; gap: 6px; align-items: center; }
+.savemine input { min-width: 0; width: 170px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line, #444); background: transparent; color: inherit; }
+.savedmsg { opacity: .8; }

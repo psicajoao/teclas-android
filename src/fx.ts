@@ -116,10 +116,21 @@ export const GROUPS: Record<'efx' | 'snd', { label: string; hint: string; items:
       {
         id: 'env',
         label: 'Envelope',
-        hint: 'Ataque e release',
+        hint: 'Ataque, decay e release',
         params: [
           { key: 'attack', label: 'Ataque', def: 64, fmt: bip },
+          { key: 'decay', label: 'Decay', def: 64, fmt: bip },
           { key: 'release', label: 'Release', def: 64, fmt: bip },
+        ],
+      },
+      {
+        id: 'vib',
+        label: 'Vibrato',
+        hint: 'Movimento da afinação (LFO)',
+        params: [
+          { key: 'vibRate', label: 'Velocidade', def: 64, fmt: bip },
+          { key: 'vibDepth', label: 'Intensidade', def: 64, fmt: bip },
+          { key: 'vibDelay', label: 'Atraso', def: 64, fmt: bip },
         ],
       },
       {
@@ -248,7 +259,11 @@ export type FxValues = {
   cutoff: number
   reso: number
   attack: number
+  decay: number
   release: number
+  vibRate: number
+  vibDepth: number
+  vibDelay: number
   oct: { shift: number; both: boolean } | null
   chord: number[] | null
   arp: ArpCfg | null
@@ -256,7 +271,7 @@ export type FxValues = {
 }
 
 export function fxValues(l: Layer): FxValues {
-  const v: FxValues = { pan: 64, reverb: 0, chorus: 0, delay: 0, cutoff: 64, reso: 64, attack: 64, release: 64, oct: null, chord: null, arp: null, od: null }
+  const v: FxValues = { pan: 64, reverb: 0, chorus: 0, delay: 0, cutoff: 64, reso: 64, attack: 64, decay: 64, release: 64, vibRate: 64, vibDepth: 64, vibDelay: 64, oct: null, chord: null, arp: null, od: null }
   const [mid, efx, snd] = slotsOf(l)
   if (mid.type && mid.on) {
     if (mid.type === 'oct') v.oct = { shift: mid.p.shift ?? 1, both: (mid.p.both ?? 1) === 1 }
@@ -277,7 +292,13 @@ export function fxValues(l: Layer): FxValues {
     if (snd.p.odOn) v.od = { drive: snd.p.drive ?? 45, tone: snd.p.tone ?? 80, level: snd.p.level ?? 64 }
     if (snd.p.envOn) {
       v.attack = snd.p.attack ?? 64
+      v.decay = snd.p.decay ?? 64
       v.release = snd.p.release ?? 64
+    }
+    if (snd.p.vibOn) {
+      v.vibRate = snd.p.vibRate ?? 64
+      v.vibDepth = snd.p.vibDepth ?? 64
+      v.vibDelay = snd.p.vibDelay ?? 64
     }
   }
   return v
