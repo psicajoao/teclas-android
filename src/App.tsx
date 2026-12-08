@@ -521,6 +521,7 @@ function Picker({ onPick: onPickRaw, onClose, padMode, current }: { onPick: (id:
   return (
     <div className="overlay" onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-top">
         <div className="sheet-head">
           <h2>{padMode ? 'Som do pad' : 'Escolher timbre'}</h2>
           {!padMode && (
@@ -538,6 +539,7 @@ function Picker({ onPick: onPickRaw, onClose, padMode, current }: { onPick: (id:
               {g}
             </button>
           ))}
+        </div>
         </div>
         {isCustom && (
           <div className="pick-tools">
