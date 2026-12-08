@@ -16,7 +16,8 @@ import { hasSnd, sndOf } from './chanfx'
 import { slotsOf, fxDef, groupSummary } from './fx'
 import type { FxSlot } from './fx'
 import { audioOn } from './engine'
-import { TIMBRES, GROUPS, FAVORITES, CUSTOM_GROUP, customVersion } from './timbres'
+import { TIMBRES, GROUPS, CUSTOM_GROUP, customVersion } from './timbres'
+import { createValue } from './signal'
 import { PACK_GROUP } from './pack'
 import { synTempo } from './synth'
 import { Drawer, SettingsPanel, LearnPanel } from './panels'
@@ -394,8 +395,17 @@ const canUploadSf2 = !isNativeApp && (!isTouchDevice || import.meta.env.VITE_UPL
 // Lembra a aba (ex.: Worship) de onde o último timbre foi escolhido, para o seletor reabrir no mesmo lugar.
 let lastPickGroup: string | null = null
 try { lastPickGroup = localStorage.getItem('pk-picker-grp') } catch { /* sem armazenamento */ }
+// Favoritos do músico: começa vazio; ele marca e desmarca com a estrela (★) em cada timbre. Fica guardado neste aparelho.
+const favsValue = createValue<string[]>((() => { try { const a = JSON.parse(localStorage.getItem('pk-favs') || '[]'); return Array.isArray(a) ? a.filter((x) => typeof x === 'string') : [] } catch { return [] } })())
+const toggleFav = (id: string) => {
+  const cur = favsValue.get()
+  const nx = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]
+  favsValue.set(nx)
+  try { localStorage.setItem('pk-favs', JSON.stringify(nx)) } catch { /* sem armazenamento */ }
+}
 function Picker({ onPick: onPickRaw, onClose, padMode, current }: { onPick: (id: string | null) => void; onClose: () => void; padMode: boolean; current: string | null }) {
   const ver = useValue(customVersion)
+  const favs = useValue(favsValue)
   const hasCustom = ver > 0 && TIMBRES.some((t) => t.group === CUSTOM_GROUP)
   const hasPack = ver >= 0 && TIMBRES.some((t) => t.group === PACK_GROUP)
   const ordered = [PACK_GROUP, ...GROUPS.filter((g) => g !== PACK_GROUP)] // Worship vem primeiro, como atalho
@@ -406,7 +416,7 @@ function Picker({ onPick: onPickRaw, onClose, padMode, current }: { onPick: (id:
     if (t && lastPickGroup && groups.includes(lastPickGroup) && (t.group === lastPickGroup || t.fam === lastPickGroup)) return lastPickGroup
     const g = t ? (t.fam ?? t.group) : null
     if (g && groups.includes(g)) return g
-    return hasCustom ? CUSTOM_GROUP : 'Favoritos'
+    return favsValue.get().length ? 'Favoritos' : hasCustom ? CUSTOM_GROUP : (hasPack ? PACK_GROUP : 'Pianos')
   })
   const onPick = (id: string | null) => {
     if (id) {
@@ -474,7 +484,7 @@ function Picker({ onPick: onPickRaw, onClose, padMode, current }: { onPick: (id:
   }
   const isCustom = group === CUSTOM_GROUP
   const shown = useMemo(() => {
-    let list = group === 'Favoritos' ? FAVORITES.map((id) => TIMBRES.find((t) => t.id === id)!) : TIMBRES.filter((t) => t.group === group || t.fam === group)
+    let list = group === 'Favoritos' ? favs.map((id) => TIMBRES.find((t) => t.id === id)).filter((t): t is Timbre => !!t) : TIMBRES.filter((t) => t.group === group || t.fam === group)
     // nas famílias, os timbres do Palco Keys (Worship) vêm primeiro
     if (group !== 'Favoritos' && group !== PACK_GROUP) list = [...list.filter((t) => t.fam === group), ...list.filter((t) => t.fam !== group)]
     if (padMode) list = list.filter((t) => !t.drum)
@@ -485,7 +495,7 @@ function Picker({ onPick: onPickRaw, onClose, padMode, current }: { onPick: (id:
     }
     return list
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [group, q, padMode, ver, hidden, bank])
+  }, [group, q, padMode, ver, hidden, bank, favs])
   const removeSound = async (t: Timbre) => {
     const slot = slotOf(t.id)
     const left = TIMBRES.filter((x) => x.group === CUSTOM_GROUP && slotOf(x.id) === slot && !hidden.has(x.id)).length
@@ -641,13 +651,20 @@ function Picker({ onPick: onPickRaw, onClose, padMode, current }: { onPick: (id:
         )}
         <div className="cards">
           {!showFolders && shown.map((t) => (
-            <button key={t.id} className={'card' + (isCustom && edit ? ' edit' : '')} disabled={busy} onClick={() => (isCustom && edit ? void (isNativeApp ? removeNative(t) : removeSound(t)) : onPick(t.id))}>
-              <small>{t.drum ? 'Kit' : t.syn ? 'Sint.' : t.group === CUSTOM_GROUP ? (t.src ?? '') : t.origin ? '' : t.program + 1}</small>
-              {t.name}
-            </button>
+            <div key={t.id} className="cardwrap">
+              <button className={'card' + (isCustom && edit ? ' edit' : '')} disabled={busy} onClick={() => (isCustom && edit ? void (isNativeApp ? removeNative(t) : removeSound(t)) : onPick(t.id))}>
+                <small>{t.drum ? 'Kit' : t.syn ? 'Sint.' : t.group === CUSTOM_GROUP ? (t.src ?? '') : t.origin ? '' : t.program + 1}</small>
+                {t.name}
+              </button>
+              {!(isCustom && edit) && (
+                <button className={'favbtn' + (favs.includes(t.id) ? ' on' : '')} aria-label={favs.includes(t.id) ? 'Tirar dos favoritos' : 'Adicionar aos favoritos'} title={favs.includes(t.id) ? 'Tirar dos favoritos' : 'Adicionar aos favoritos'} onClick={() => toggleFav(t.id)}>
+                  {favs.includes(t.id) ? '★' : '☆'}
+                </button>
+              )}
+            </div>
           ))}
           {!showFolders && shown.length === 0 && (
-            <p style={{ opacity: 0.6 }}>{isCustom ? 'Nenhum som seu ainda. Toque em ＋ Adicionar e escolha um .sf2.' : 'Nenhum som encontrado.'}</p>
+            <p style={{ opacity: 0.6 }}>{isCustom ? 'Nenhum som seu ainda. Toque em ＋ Adicionar e escolha um .sf2.' : group === 'Favoritos' ? 'Nenhum favorito ainda. Em qualquer seção, toque na estrela ☆ de um timbre para guardá-lo aqui. Toque de novo na ★ para tirar.' : 'Nenhum som encontrado.'}</p>
           )}
         </div>
       </div>

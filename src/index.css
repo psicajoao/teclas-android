@@ -1384,3 +1384,9 @@ h1 span { color: var(--cyan); text-shadow: 0 0 16px #00e5ff77; }
 .card.pickable.sel::after { content: '✓'; background: #d83a3a; border-color: #d83a3a; color: #fff; font-size: 13px; line-height: 14px; text-align: center; }
 .ghost.danger { border-color: #d83a3a; color: #ff8a8a; margin-left: 8px; }
 .ghost.danger:disabled { opacity: .4; }
+
+.cardwrap { position: relative; display: flex; }
+.cardwrap > .card { flex: 1; width: 100%; }
+.favbtn { position: absolute; top: 4px; right: 6px; width: 30px; height: 30px; display: grid; place-items: center; background: transparent; border: 0; color: var(--muted); font-size: 1.15rem; line-height: 1; border-radius: 8px; opacity: .75; }
+.favbtn:hover { opacity: 1; color: var(--ink); }
+.favbtn.on { color: #ffcf4a; opacity: 1; }
