@@ -1495,6 +1495,8 @@ export default function App() {
           onSlots={(fx) => setSlots(fxEdit.layer, fx)}
           onClose={() => setFxEdit(null)}
           tempo={{ bpm, onBpm: setBpm, onTap: tap, metroOn, onMetro: toggleMetro }}
+          saveName={byId(section.layers[fxEdit.layer].timbre)?.name}
+          onSaveMine={(name) => { const l = section.layers[fxEdit.layer]; if (l?.timbre) addMySound(name, { timbre: l.timbre, snd: l.snd, fx: l.fx, vol: l.vol }) }}
         />
       )}
       {chMenu != null && section.layers[chMenu] && (

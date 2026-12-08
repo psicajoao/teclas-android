@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Knob } from './App'
 import { sndOf, defaultSnd, SND_PRESETS, EQ_LABELS } from './chanfx'
 import type { SndCfg, SndPatch } from './chanfx'
+import { SaveMine } from './savemine'
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 const to127 = (x: number, lo: number, hi: number) => Math.round(((x - lo) / (hi - lo)) * 127)
@@ -77,9 +78,6 @@ export function SoundSheet({ layer, chIndex, color, name, onSnd, onClose, onRemo
   const orig = useRef<SndCfg>(clone(cfg))
   const [tab, setTab] = useState<Tab>('comp')
   const [presets, setPresets] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [mine, setMine] = useState(name)
-  const [saved, setSaved] = useState('')
   const put = (patch: SndPatch) => onSnd(sndOf({ snd: { comp: { ...cfg.comp, ...patch.comp }, eq: { ...cfg.eq, ...patch.eq }, set: { ...cfg.set, ...patch.set }, space: { ...cfg.space, ...patch.space } } }))
   const k = cfg.comp
   const on = tab === 'comp' ? k.on : tab === 'eq' ? cfg.eq.on : true
@@ -234,16 +232,7 @@ export function SoundSheet({ layer, chIndex, color, name, onSnd, onClose, onRemo
               </div>
             )}
           </div>
-          {saving ? (
-            <span className="savemine">
-              <input autoFocus value={mine} maxLength={40} placeholder="Nome do seu som" aria-label="Nome do seu som" onChange={(e) => setMine(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && mine.trim()) { onSaveMine(mine); setSaving(false); setSaved(`Guardado em Meus sons: ${mine.trim()}`) } }} />
-              <button className="ghost primary" disabled={!mine.trim()} onClick={() => { onSaveMine(mine); setSaving(false); setSaved(`Guardado em Meus sons: ${mine.trim()}`) }}>Guardar</button>
-              <button className="ghost" onClick={() => setSaving(false)}>Cancelar</button>
-            </span>
-          ) : (
-            <button className="ghost" onClick={() => { setSaved(''); setSaving(true) }}>Salvar como…</button>
-          )}
-          {saved && <small className="savedmsg" role="status">{saved}</small>}
+          <SaveMine initial={name} onSave={onSaveMine} />
           <button className="ghost" onClick={reset}>Zerar esta aba</button>
           <span className="fxs-sp" />
           <button className="ghost" onClick={discard}>Descartar alterações</button>

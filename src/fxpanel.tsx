@@ -4,6 +4,7 @@ import { useValue, arpStep } from './signal'
 import { FX_DEFS, GROUPS, fxDef, newSlot, slotsOf, ARP_STYLES, DIVS, ARP_PRESETS } from './fx'
 import type { FxSlot, FxType, ArpCfg } from './fx'
 import type { Layer } from './rig'
+import { SaveMine } from './savemine'
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 
@@ -157,6 +158,8 @@ export function FxSheet({
   onSlots,
   onClose,
   tempo,
+  onSaveMine,
+  saveName,
 }: {
   layer: Layer
   chIndex: number
@@ -165,6 +168,8 @@ export function FxSheet({
   onSlots: (s: FxSlot[]) => void
   onClose: () => void
   tempo: Tempo
+  onSaveMine?: (name: string) => void
+  saveName?: string
 }) {
   const slots = slotsOf(layer)
   const cur = slots[slot]
@@ -299,6 +304,7 @@ export function FxSheet({
               Remover efeito
             </button>
           )}
+          {onSaveMine && <SaveMine initial={saveName ?? ''} onSave={onSaveMine} />}
           <span className="fxs-sp" />
           <button className="ghost" onClick={discard}>
             Descartar alterações
