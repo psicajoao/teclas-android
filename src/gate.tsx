@@ -61,7 +61,7 @@ function Welcome({ acc, onEnter }: { acc: Access | null; onEnter: () => void | P
     if (!validEmail() || !pass) { setMsg('Digite o e-mail e a senha.'); return }
     setBusy(true); setMsg('')
     const err = await signInPassword(email, pass)
-    if (err) { setBusy(false); setMsg(/confirm/i.test(err) ? 'Falta confirmar o e-mail. Abra o e-mail que enviamos e toque no botão de confirmar.' : 'E-mail ou senha incorretos.'); return }
+    if (err) { setBusy(false); setMsg(/confirm/i.test(err) ? 'Falta confirmar o e-mail. Abra o e-mail que enviamos e toque no botão de confirmar.' : /invalid login|credentials/i.test(err) ? 'E-mail ou senha incorretos.' : /fetch|network|timeout|load failed|503|502|504/i.test(err) ? 'Não consegui falar com o servidor de contas agora. Confira a internet e tente de novo em instantes. Se continuar, avise o suporte.' : 'Não foi possível entrar agora: ' + err); return }
     setMsg('Entrando…')
     await onEnter()
     setBusy(false); setMsg('')
